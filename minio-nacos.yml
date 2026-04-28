@@ -1,0 +1,10 @@
+name: local
+
+services:
+  minio:
+    command: minio.bat
+    working_dir: "C:\\Minio"
+
+  nacos-2.2:
+    command: startup.cmd
+    working_dir: "C:\\Program Files\\nacos\\nacos-server-2.2.0.1\\nacos\\bin"

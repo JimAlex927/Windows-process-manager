@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go mod *)",
+      "Bash(go build *)",
+      "Bash(./wpm.exe --help)",
+      "Bash(./wpm.exe ls *)",
+      "Bash(./wpm.exe daemon *)",
+      "Bash(./wpm.exe start *)",
+      "Bash(./wpm.exe remove *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(ls \"$env:LOCALAPPDATA\\\\wpm\\\\logs\\\\\")",
+      "PowerShell(ls C:\\\\Users\\\\1\\\\Desktop\\\\projects\\\\sentinel\\\\wpm.exe, C:\\\\Users\\\\1\\\\Desktop\\\\projects\\\\sentinel\\\\wpmd.exe | Select-Object Name, @{n='Size';e={[math]::Round\\($_.Length/1MB,1\\).ToString\\(\\)+'MB'}})",
+      "Bash(grep -rn \"syscall\\\\|LOCALAPPDATA\\\\|HideWindow\\\\|CreationFlags\\\\|\\\\.bat\\\\|\\\\.cmd\\\\|wpmd\\\\.exe\\\\|\\\\\\\\\\\\\\\\\" C:/Users/1/Desktop/projects/sentinel --include=\"*.go\")",
+      "Bash(go get *)"
+    ]
+  }
+}

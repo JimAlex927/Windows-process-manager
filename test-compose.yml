@@ -1,0 +1,22 @@
+name: test
+
+services:
+  ping-a:
+    command: ping
+    args:
+      - -t
+      - 127.0.0.1
+
+  ping-b:
+    command: ping
+    args:
+      - -n
+      - "30"
+      - 127.0.0.1
+
+  ping-c:
+    command: ping
+    args:
+      - -n
+      - "30"
+      - 8.8.8.8
