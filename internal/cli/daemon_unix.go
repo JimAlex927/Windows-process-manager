@@ -18,6 +18,7 @@ const daemonBinary = "wpmd"
 func runDaemonStart(_ *cobra.Command, _ []string) error {
 	if isDaemonRunning() {
 		fmt.Println("daemon is already running")
+		printDaemonGUI()
 		return nil
 	}
 
@@ -42,6 +43,7 @@ func runDaemonStart(_ *cobra.Command, _ []string) error {
 		time.Sleep(200 * time.Millisecond)
 		if isDaemonRunning() {
 			fmt.Printf("daemon started (PID %d)\n", cmd.Process.Pid)
+			printDaemonGUI()
 			return nil
 		}
 	}

@@ -1,0 +1,9 @@
+[SC] ChangeServiceConfig 成功
+[SC] ChangeServiceConfig 成功
+
+Name  DisplayName  Status StartType
+----  -----------  ------ ---------
+MySQL MySQL       Stopped    Manual
+Redis Redis       Stopped    Manual
+
+

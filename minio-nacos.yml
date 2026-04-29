@@ -8,3 +8,18 @@ services:
   nacos-2.2:
     command: startup.cmd
     working_dir: "C:\\Program Files\\nacos\\nacos-server-2.2.0.1\\nacos\\bin"
+
+  mysql:
+    command: mysqld.exe
+    args:
+      - --defaults-file=C:\\Program Files\\mysql\\mysql-8.0.32-winx64\\my.ini
+      - --console
+    working_dir: "C:\\Program Files\\mysql\\mysql-8.0.32-winx64\\bin"
+
+  redis:
+    command: redis-server.exe
+    args:
+      - redis.windows.conf
+      - --loglevel
+      - verbose
+    working_dir: "C:\\Program Files\\Redis-x64-3.0.504"

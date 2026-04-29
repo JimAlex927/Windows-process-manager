@@ -47,17 +47,33 @@ cd wpm
 :: Windows
 go build -o wpm.exe  ./cmd/wpm
 go build -o wpmd.exe ./cmd/wpmd
+go build -o wpm-gui.exe ./cmd/wpm-gui
 
 :: Linux / macOS
 go build -o wpm  ./cmd/wpm
 go build -o wpmd ./cmd/wpmd
+go build -o wpm-gui ./cmd/wpm-gui
 ```
 
-将 `wpm`（或 `wpm.exe`）和 `wpmd`（或 `wpmd.exe`）放在同一目录下，并将该目录加入系统 `PATH`。
+将 `wpm`（或 `wpm.exe`）、`wpmd`（或 `wpmd.exe`）和 `wpm-gui`（或 `wpm-gui.exe`）放在同一目录下，并将该目录加入系统 `PATH`。
 
 ---
 
 ## 快速开始
+
+### 使用 GUI
+
+```bat
+:: 启动本地 GUI。若 daemon 未运行，GUI 会自动尝试拉起同目录下的 wpmd.exe。
+wpm-gui.exe
+
+:: 只启动 GUI 服务，不自动打开浏览器
+wpm-gui.exe --no-open
+```
+
+`wpmd` 也会直接内置同一套 GUI。daemon 启动后，可以访问 `http://127.0.0.1:17631`。
+
+独立 GUI 默认地址是 `http://127.0.0.1:17632`，适合希望自动拉起 daemon 或单独调试界面时使用。
 
 ### 管理单个进程
 

@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 
+	"wpm/internal/gui"
 	"wpm/internal/process"
 	"wpm/internal/store"
 )
@@ -21,6 +22,11 @@ func NewServer(mgr *process.Manager, st *store.Store, shutdown func()) http.Hand
 	mux.HandleFunc("DELETE /api/processes/{name}", h.RemoveProcess)
 	mux.HandleFunc("GET /api/processes/{name}/logs/stream", h.StreamLogs)
 	mux.HandleFunc("GET /api/processes/{name}/logs", h.GetLogs)
+	mux.HandleFunc("GET /api/compose", h.GetCompose)
+	mux.HandleFunc("POST /api/compose/up", h.ComposeUp)
+	mux.HandleFunc("POST /api/compose/down", h.ComposeDown)
+	mux.HandleFunc("POST /api/dialog/compose-file", h.PickComposeFile)
+	gui.MountAssets(mux)
 
 	return mux
 }

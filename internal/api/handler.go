@@ -7,10 +7,12 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"wpm/internal/compose"
 	"wpm/internal/model"
 	"wpm/internal/process"
 	"wpm/internal/store"
@@ -113,6 +115,230 @@ func (h *Handler) RemoveProcess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ok(w, nil)
+}
+
+func (h *Handler) PickComposeFile(w http.ResponseWriter, r *http.Request) {
+	path, err := pickComposeFile()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	ok(w, map[string]string{"file": path})
+}
+
+type composeRequest struct {
+	File     string   `json:"file"`
+	Services []string `json:"services,omitempty"`
+}
+
+type composeServiceInfo struct {
+	Name       string            `json:"name"`
+	ProcName   string            `json:"proc_name"`
+	Command    string            `json:"command"`
+	Args       []string          `json:"args"`
+	Cwd        string            `json:"cwd"`
+	Env        map[string]string `json:"env,omitempty"`
+	Status     string            `json:"status"`
+	PID        int               `json:"pid,omitempty"`
+	LogFile    string            `json:"log_file,omitempty"`
+	Registered bool              `json:"registered"`
+}
+
+type composeInfo struct {
+	File     string               `json:"file"`
+	Name     string               `json:"name"`
+	Version  string               `json:"version,omitempty"`
+	Services []composeServiceInfo `json:"services"`
+}
+
+type composeActionResult struct {
+	Compose composeInfo       `json:"compose"`
+	Started []string          `json:"started,omitempty"`
+	Stopped []string          `json:"stopped,omitempty"`
+	Removed []string          `json:"removed,omitempty"`
+	Skipped []string          `json:"skipped,omitempty"`
+	Errors  map[string]string `json:"errors,omitempty"`
+}
+
+func (h *Handler) GetCompose(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Query().Get("file")
+	if strings.TrimSpace(path) == "" {
+		fail(w, http.StatusBadRequest, "compose file is required")
+		return
+	}
+	f, err := compose.Load(path)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	ok(w, h.composeInfo(path, f))
+}
+
+func (h *Handler) ComposeUp(w http.ResponseWriter, r *http.Request) {
+	req, f, names, okReq := h.readComposeRequest(w, r)
+	if !okReq {
+		return
+	}
+
+	result := composeActionResult{
+		Errors: map[string]string{},
+	}
+	for _, name := range names {
+		svc := f.Services[name]
+		startReq := model.StartRequest{
+			Name:    f.ProcName(name),
+			Command: svc.Command,
+			Args:    svc.Args,
+			Cwd:     f.ResolveWorkingDir(svc),
+			Env:     map[string]string(svc.Env),
+		}
+		if err := h.mgr.Start(startReq); err != nil {
+			if strings.Contains(err.Error(), "already running") {
+				result.Skipped = append(result.Skipped, name)
+				continue
+			}
+			result.Errors[name] = err.Error()
+			continue
+		}
+		result.Started = append(result.Started, name)
+	}
+
+	result.Compose = h.composeInfo(req.File, f)
+	if len(result.Errors) == 0 {
+		result.Errors = nil
+	}
+	ok(w, result)
+}
+
+func (h *Handler) ComposeDown(w http.ResponseWriter, r *http.Request) {
+	req, f, names, okReq := h.readComposeRequest(w, r)
+	if !okReq {
+		return
+	}
+
+	result := composeActionResult{
+		Errors: map[string]string{},
+	}
+	for i, j := 0, len(names)-1; i < j; i, j = i+1, j-1 {
+		names[i], names[j] = names[j], names[i]
+	}
+
+	for _, name := range names {
+		procName := f.ProcName(name)
+		if _, found := h.mgr.Get(procName); !found {
+			result.Skipped = append(result.Skipped, name)
+			continue
+		}
+		if err := h.mgr.Stop(procName); err != nil && !strings.Contains(err.Error(), "not running") {
+			result.Errors[name] = err.Error()
+			continue
+		}
+		result.Stopped = append(result.Stopped, name)
+
+		removed := false
+		for i := 0; i < 15; i++ {
+			time.Sleep(150 * time.Millisecond)
+			if err := h.mgr.Remove(procName); err == nil {
+				result.Removed = append(result.Removed, name)
+				removed = true
+				break
+			}
+		}
+		if !removed {
+			result.Errors[name] = "stopped, but could not remove process record"
+		}
+	}
+
+	result.Compose = h.composeInfo(req.File, f)
+	if len(result.Errors) == 0 {
+		result.Errors = nil
+	}
+	ok(w, result)
+}
+
+func (h *Handler) readComposeRequest(w http.ResponseWriter, r *http.Request) (composeRequest, *compose.File, []string, bool) {
+	var req composeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		fail(w, http.StatusBadRequest, "invalid request: "+err.Error())
+		return req, nil, nil, false
+	}
+	if strings.TrimSpace(req.File) == "" {
+		fail(w, http.StatusBadRequest, "compose file is required")
+		return req, nil, nil, false
+	}
+
+	f, err := compose.Load(req.File)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return req, nil, nil, false
+	}
+
+	names, err := selectedComposeServices(f, req.Services)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return req, nil, nil, false
+	}
+	return req, f, names, true
+}
+
+func selectedComposeServices(f *compose.File, filter []string) ([]string, error) {
+	all := make([]string, 0, len(f.Services))
+	for name := range f.Services {
+		all = append(all, name)
+	}
+	sort.Strings(all)
+	if len(filter) == 0 {
+		return all, nil
+	}
+
+	selected := map[string]bool{}
+	for _, name := range filter {
+		selected[name] = true
+	}
+	var names []string
+	for _, name := range all {
+		if selected[name] {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return nil, fmt.Errorf("no matching services found")
+	}
+	return names, nil
+}
+
+func (h *Handler) composeInfo(path string, f *compose.File) composeInfo {
+	names := make([]string, 0, len(f.Services))
+	for name := range f.Services {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	info := composeInfo{
+		File:    path,
+		Name:    f.Name,
+		Version: f.Version,
+	}
+	for _, name := range names {
+		svc := f.Services[name]
+		item := composeServiceInfo{
+			Name:     name,
+			ProcName: f.ProcName(name),
+			Command:  svc.Command,
+			Args:     svc.Args,
+			Cwd:      f.ResolveWorkingDir(svc),
+			Env:      map[string]string(svc.Env),
+			Status:   string(model.StatusStopped),
+		}
+		if proc, found := h.mgr.Get(item.ProcName); found {
+			item.Status = string(proc.Status)
+			item.PID = proc.PID
+			item.LogFile = proc.LogFile
+			item.Registered = true
+		}
+		info.Services = append(info.Services, item)
+	}
+	return info
 }
 
 func (h *Handler) GetLogs(w http.ResponseWriter, r *http.Request) {

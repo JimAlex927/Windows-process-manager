@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>wpm</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Windows Process Manager</p>
+          <h1>wpm</h1>
+        </div>
+        <div class="toolbar">
+          <span id="daemonState" class="state">daemon</span>
+          <button id="refreshBtn" class="icon-btn" title="刷新进程">↻</button>
+        </div>
+      </header>
+
+      <section class="layout">
+        <aside class="panel start-panel">
+          <h2>启动进程</h2>
+          <form id="startForm">
+            <label>
+              名称
+              <input name="name" autocomplete="off" required placeholder="nacos" />
+            </label>
+            <label>
+              命令
+              <input name="command" autocomplete="off" required placeholder="startup.cmd" />
+            </label>
+            <label>
+              参数
+              <input name="args" autocomplete="off" placeholder="-m standalone" />
+            </label>
+            <label>
+              工作目录
+              <input name="cwd" autocomplete="off" placeholder="C:\nacos\bin" />
+            </label>
+            <label>
+              环境变量
+              <textarea name="env" rows="4" placeholder="JAVA_HOME=C:\Java&#10;NODE_ENV=development"></textarea>
+            </label>
+            <button class="primary" type="submit">启动</button>
+          </form>
+        </aside>
+
+        <section class="main-panel">
+          <div class="section-head">
+            <h2>进程</h2>
+            <span id="processCount" class="muted">0</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>名称</th>
+                  <th>状态</th>
+                  <th>PID</th>
+                  <th>工作目录</th>
+                  <th>命令</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="processRows"></tbody>
+            </table>
+            <div id="emptyState" class="empty">暂无托管进程</div>
+          </div>
+        </section>
+      </section>
+
+      <section class="compose-panel">
+        <div class="section-head">
+          <h2>Compose</h2>
+          <span id="composeSummary" class="muted">未加载</span>
+        </div>
+        <div class="compose-controls">
+          <input id="composeFile" autocomplete="off" placeholder="wpm-compose.yml 或 C:\path\to\wpm-compose.yml" />
+          <button id="pickComposeBtn" class="secondary" type="button">浏览</button>
+          <button id="loadComposeBtn" class="secondary" type="button">加载</button>
+          <button id="composeUpBtn" class="primary" type="button" disabled>启动选中</button>
+          <button id="composeDownBtn" class="danger" type="button" disabled>停止选中</button>
+        </div>
+        <div class="table-wrap compact">
+          <table>
+            <thead>
+              <tr>
+                <th class="check-col"><input id="composeCheckAll" type="checkbox" /></th>
+                <th>服务</th>
+                <th>进程名</th>
+                <th>状态</th>
+                <th>工作目录</th>
+                <th>命令</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="composeRows"></tbody>
+          </table>
+          <div id="composeEmpty" class="empty show">加载 compose 文件后显示服务</div>
+        </div>
+      </section>
+
+      <section class="details-panel">
+        <div class="section-head">
+          <h2 id="detailsTitle">启动配置</h2>
+          <div class="log-actions">
+            <button id="copyConfigBtn" class="secondary" type="button" disabled>复制配置</button>
+          </div>
+        </div>
+        <div id="detailsBody" class="details-empty">选择一个进程查看完整启动命令、工作目录、参数和环境变量</div>
+      </section>
+
+      <section class="logs-panel">
+        <div class="section-head">
+          <h2 id="logTitle">日志</h2>
+          <div class="log-actions">
+            <button id="clearLogBtn" class="secondary" type="button">清空</button>
+          </div>
+        </div>
+        <pre id="logs"></pre>
+      </section>
+
+      <div id="toast" class="toast" hidden></div>
+    </main>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>

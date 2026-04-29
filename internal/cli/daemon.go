@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+	"wpm/internal/config"
 )
 
 var daemonCmd = &cobra.Command{
@@ -38,6 +39,7 @@ func init() {
 func runDaemonStatus(_ *cobra.Command, _ []string) error {
 	if isDaemonRunning() {
 		fmt.Println("daemon is running")
+		printDaemonGUI()
 	} else {
 		fmt.Println("daemon is not running")
 	}
@@ -58,4 +60,8 @@ func runDaemonStop(_ *cobra.Command, _ []string) error {
 	}
 	fmt.Println("daemon stopping")
 	return nil
+}
+
+func printDaemonGUI() {
+	fmt.Printf("GUI: http://%s\n", config.DaemonAddr)
 }
